@@ -17,11 +17,11 @@ python -m http.server 8000 --bind 127.0.0.1
 - Change authors, links, text, captions and BibTeX in `index.html`.
 - Replace `paper.pdf` and the corresponding numbered figures in `static/images/` together.
 - Edit layout and responsive styles in `static/css/site.css`.
-- Find figure tabs, zoom and citation copying in `static/js/site.js`.
+- Find figure tabs, section navigation and citation copying in `static/js/site.js`.
 - Edit the Figure 3 walkthrough in `static/js/architecture.js` and the Figure 7 animation in
   `static/js/harness.js`. Both use coordinates relative to the original crops. Recheck alignment
   if a figure changes.
 
 Before merging, preview at desktop and phone widths. Check the PDF, all figure tabs,
-image zoom, playback controls and BibTeX copying. Keep the manuscript and site private
+playback controls and BibTeX copying. Keep the manuscript and site private
 until the authors approve release.

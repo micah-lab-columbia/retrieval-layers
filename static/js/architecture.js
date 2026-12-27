@@ -73,7 +73,7 @@
         }
     }
     function tick(now) {
-        time += last ? Math.min(100, now - last) : 0;
+        time += last ? Math.min(100, now - last) * animationSpeed : 0;
         last = now;
         if (time >= duration) {
             if (index === 4) {
@@ -94,7 +94,7 @@
         cancelAnimationFrame(raf);
         last = 0;
         play.textContent = playing ? 'Ⅱ  Pause' : time >= duration && index === 4 ? '↻  Replay' : '▶  Play';
-        if (playing && visible && !document.hidden && !modal.open)
+        if (playing && visible && !document.hidden)
             raf = requestAnimationFrame(tick);
     }
     function jump(i) { index = i; playing = false; time = duration * .95; display(); sync(); glows.forEach(g => g.style.opacity = 1); wires.forEach(([p]) => p.style.opacity = .85); }
@@ -111,7 +111,6 @@
     };
     el('restartFlow').onclick = () => { index = 0; time = 0; playing = true; display(); sync(); };
     document.addEventListener('visibilitychange', sync);
-    new MutationObserver(sync).observe(modal, { attributes: true, attributeFilter: ['open'] });
     new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync(); }, { threshold: .35 }).observe(el('flowPanel'));
     if (!playing)
         time = duration * .95;

@@ -50,7 +50,7 @@
     }
     function tick(now) {
         if (last)
-            t = Math.min(length, t + Math.min(100, now - last));
+            t = Math.min(length, t + Math.min(100, now - last) * animationSpeed);
         last = now;
         paint();
         if (t === length) {
@@ -64,7 +64,7 @@
         cancelAnimationFrame(frame);
         last = 0;
         play.textContent = running ? 'Ⅱ  Pause' : t === length ? '↻  Replay' : '▶  Play';
-        if (running && inside && !modal.open && !document.hidden)
+        if (running && inside && !document.hidden)
             frame = requestAnimationFrame(tick);
     }
     play.onclick = () => { if (t === length)
@@ -72,7 +72,6 @@
     seek.oninput = () => { running = false; t = Number(seek.value); paint(); sync(); };
     el('memRestart').onclick = () => { t = 0; running = true; paint(); sync(); };
     document.addEventListener('visibilitychange', sync);
-    new MutationObserver(sync).observe(modal, { attributes: true, attributeFilter: ['open'] });
     new IntersectionObserver(([e]) => { inside = e.isIntersecting; sync(); }, { threshold: .45 }).observe(stage);
     paint();
     sync();

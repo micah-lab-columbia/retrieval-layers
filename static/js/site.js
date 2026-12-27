@@ -1,13 +1,44 @@
+const animationSpeed = 1.15;
 const el = id => document.getElementById(id);
-const modal = el('viewer');
-document.querySelectorAll('.zoom').forEach(btn => btn.onclick = () => {
-    const img = btn.querySelector('img'), big = modal.querySelector('img');
-    big.src = img.src;
-    big.alt = img.alt;
-    modal.showModal();
-    modal.scrollLeft = 0;
-});
-modal.onclick = () => modal.close();
+
+// Keep even the longest section jumps short, and yield to manual scrolling.
+(() => {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let frame;
+    const cancel = () => cancelAnimationFrame(frame);
+    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown', 'popstate']) {
+        window.addEventListener(event, cancel, { passive: true });
+    }
+
+    document.querySelectorAll('nav a[href^="#"], footer a[href^="#"]').forEach(link => {
+        link.addEventListener('click', event => {
+            if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey ||
+                event.shiftKey || event.altKey || reducedMotion.matches) return;
+            const target = el(link.hash.slice(1));
+            if (!target) return;
+            cancel();
+            if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+            event.preventDefault();
+
+            const start = window.scrollY;
+            const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+            const top = start + target.getBoundingClientRect().top - margin;
+            const limit = document.documentElement.scrollHeight - window.innerHeight;
+            const distance = Math.max(0, Math.min(top, limit)) - start;
+            const duration = Math.min(440, 240 + Math.abs(distance) * 0.05);
+            const began = performance.now();
+
+            function scrollStep(now) {
+                const t = Math.min(1, Math.max(0, (now - began) / duration));
+                const eased = t * t * (3 - 2 * t);
+                window.scrollTo(0, start + distance * eased);
+                if (t < 1) frame = requestAnimationFrame(scrollStep);
+            }
+            frame = requestAnimationFrame(scrollStep);
+        });
+    });
+})();
+
 el('copy').onclick = async function () { try {
     await navigator.clipboard.writeText(el('bib').innerText);
     this.textContent = 'Copied ✓';

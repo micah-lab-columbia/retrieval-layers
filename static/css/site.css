@@ -233,50 +233,17 @@ footer a {
   }
 }
 
-.zoom {
+.figure-media {
   display: block;
   width: 100%;
   padding: 0;
-  cursor: zoom-in;
   margin: 0 auto 16px;
 }
 
-.zoom img {
+.figure-media img {
   display: block;
   width: 100%;
   height: auto;
-}
-
-#viewer {
-  border: none;
-  border-radius: 10px;
-  padding: 16px;
-  max-width: 96vw;
-  max-height: 94vh;
-  background: white;
-  color: #333;
-}
-
-#viewer::backdrop {
-  background: #102030b8;
-}
-
-#viewer img {
-  display: block;
-  width: min(1400px,90vw);
-  min-width: 850px;
-  cursor: zoom-out;
-}
-
-#viewer button {
-  position: sticky;
-  left: 0;
-  top: 0;
-  background: white;
-}
-
-body:has(dialog[open]) {
-  overflow: hidden;
 }
 
 header span a {
@@ -308,7 +275,7 @@ header span {
   margin: 24px 0 18px;
 }
 
-#flowStage button {
+#flowStage .figure-media {
   margin: 0;
 }
 
@@ -443,27 +410,6 @@ header span {
   border: 0;
 }
 
-details {
-  border-block: 1px solid #dce3eb;
-  margin: 34px auto 0;
-}
-
-summary {
-  cursor: pointer;
-  color: #176ca4;
-  font-weight: 600;
-  padding: 13px 0;
-}
-
-details figure {
-  max-width: 555px;
-}
-
-details p {
-  font-size: 15px;
-  margin: 0 0 15px;
-}
-
 @media (max-width:540px) {
   .switches button {
     padding: 10px 5px;
@@ -549,7 +495,7 @@ details p {
   padding-top: 32px;
 }
 
-#memoryFigure .zoom {
+#memoryFigure .figure-media {
   position: relative;
   margin: 28px 0 18px;
 }
@@ -568,7 +514,7 @@ details p {
   gap: 16px;
 }
 
-#memPlay {
+#memPlay, #gradientPlay {
   background: #32363b;
   color: white;
   border-radius: 22px;
@@ -581,7 +527,7 @@ details p {
   font-weight: 500;
 }
 
-#memSeek {
+#memSeek, #gradientTime {
   accent-color: #086ea9;
   min-width: 0;
   flex: 1;
@@ -603,7 +549,39 @@ details p {
     min-height: 72px;
     font-size: 15px;
   }
-  #memPlay {
+  #memPlay, #gradientPlay {
     width: 85px;
   }
+}
+
+#results h3 {
+  text-align: center;
+  margin: 32px 0 20px;
+  font-size: 23px;
+  letter-spacing: -.02em;
+}
+
+#inference-cost {
+  margin-top: 48px;
+}
+
+#gradients .figure-media {
+  position: relative;
+}
+
+#gradients canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+#gradients .memoryControl {
+  margin: 0 auto 16px;
+  max-width: 740px;
+}
+
+#gradients [hidden] {
+  display: none;
 }
