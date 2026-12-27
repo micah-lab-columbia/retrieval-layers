@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="only light">
+    <title>Retrieval Layers: Fast End-to-End Retrieval with Sparse Attention</title>
+    <link rel="stylesheet" href="static/css/site.css">
+    <script defer src="static/js/site.js"></script>
+    <script defer src="static/js/architecture.js"></script>
+    <script defer src="static/js/harness.js"></script>
+  </head>
+  <body>
+    <main>
+      <header id="top">
+        <h1>Retrieval Layers: Fast End-to-End<br/>Retrieval with Sparse Attention</h1>
+        <div>
+          <span><a href="https://rohunagrawal.github.io/" rel="noopener noreferrer" target="_blank">Rohun Agrawal</a><sup>1,3*†</sup></span>
+          <span>Hongfei Zhang<sup>1*</sup></span>
+          <span><a href="https://www.linkedin.com/in/suhas-morisetty-332551160" rel="noopener noreferrer" target="_blank">Venkata Anoop Suhas Kumar Morisetty</a><sup>1</sup></span>
+          <br/>
+          <span><a href="https://kuanhenglin.github.io/" rel="noopener noreferrer" target="_blank">Kuan Heng Lin</a><sup>1</sup></span>
+          <span><a href="https://mihiragarwal.com/" rel="noopener noreferrer" target="_blank">Mihir Agarwal</a><sup>1</sup></span>
+          <span><a href="https://holynski.org/" rel="noopener noreferrer" target="_blank">Aleksander Holynski</a><sup>1</sup></span>
+          <span><a href="https://daviswer.github.io/" rel="noopener noreferrer" target="_blank">Davis Wertheimer</a><sup>2</sup></span>
+          <br/>
+          <span><a href="https://research.ibm.com/people/naigang-wang" rel="noopener noreferrer" target="_blank">Naigang Wang</a><sup>2</sup></span>
+          <span><a href="https://izmailovpavel.github.io/" rel="noopener noreferrer" target="_blank">Pavel Izmailov</a><sup>3</sup></span>
+          <span><a href="https://goldblum.github.io/" rel="noopener noreferrer" target="_blank">Micah Goldblum</a><sup>1†</sup></span>
+        </div>
+        <p><sup>1</sup> Columbia University   <sup>2</sup> IBM   <sup>3</sup> New York University</p>
+        <small>* Equal contribution    † Corresponding authors</small>
+        <nav>
+          <a download="Retrieval-Layers.pdf" href="paper.pdf"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6 M9 16h6"></path></svg>Paper</a>
+          <a href="#architecture"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M10 7l7 5-7 5Z"></path></svg>Animation</a>
+          <a href="#training"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7"></path></svg>Training</a>
+          <a href="#results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18 M8 17v-6 M13 17V5 M18 17V9"></path></svg>Results</a>
+          <a href="#harness"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"></path></svg>ReLay Harness</a>
+          <a href="#cite"><svg viewBox="0 0 24 24"><path d="M4 6h6v6q0 6-6 7l4-7H4z M14 6h6v6q0 6-6 7l4-7h-4z"></path></svg>BibTeX</a>
+        </nav>
+      </header>
+
+      <figure>
+        <button aria-label="Enlarge RAG and ReLay-LM" class="zoom"><img alt="RAG and ReLay-LM" src="static/images/fig-02-rag-comparison.png"/></button>
+        <figcaption><b>Figure 2.</b> RAG prefills retrieved passages alongside the question. ReLay-LM prefills only the question and reads from a shared KV bank at each token.</figcaption>
+      </figure>
+
+      <p>
+        class="lead"><b>TL;DR</b>   A single Retrieval Layer lets Qwen3-4B read from an external
+        memory of up to <strong>32M tokens</strong>. On multi-hop QA, ReLay-LM answers more
+        accurately than post-trained RAG@20 and cuts time to first token from <strong>57.61 to
+        17.51 ms</strong>.
+      </p>
+
+      <section>
+        <h2>Abstract</h2>
+        <p>
+          Language model applications commonly require handling massive amounts of external
+          information such as when querying internal documentation, reasoning over codebases, or
+          personalizing responses based on past user interaction history. Retrieval-augmented
+          generation (RAG) is the dominant mechanism for grounding models in such external
+          information. However, standard RAG frameworks are post-hoc scaffolds around the model,
+          using a brittle lookup that cannot be trained end-to-end. Furthermore, RAG incurs
+          significant computational overhead from prefilling large volumes of text, slowing down
+          subsequent generation by increasing the context length. To address these limitations,
+          we introduce Retrieval Layers, end-to-end learnable sparse cross-attention layers that
+          conduct fast lookup of external text in latent space, rather than prefilling retrieved
+          text into the model’s context. Retrieval Layers can be integrated into existing
+          language models with minor post-training cost. We insert a Retrieval Layer into an
+          off-the-shelf Qwen3-4B model and fine-tune it with custom SFT and RL datasets to
+          produce ReLay-LM. On challenging multi-hop QA benchmarks, ReLay-LM achieves higher
+          accuracy than vanilla and post-trained RAG while reducing per-query time to first
+          token by more than a factor of 3. We also show strong performance on long conversation
+          recall and demonstrate that Retrieval Layers can extend needle-in-a-haystack retrieval
+          to 32M tokens.
+        </p>
+      </section>
+
+      <section id="architecture">
+        <h2>How Retrieval Layers Work</h2>
+        <figure>
+          <div id="flowPanel">
+            <div aria-label="Architecture steps" id="flowSteps" role="group"></div>
+            <div id="flowStage">
+              <button aria-label="Enlarge Retrieval Layer architecture" class="zoom"><img alt="Retrieval Layer architecture" src="static/images/fig-03-architecture.png"/></button>
+              <svg aria-hidden="true" id="flow" viewBox="0 0 1624 656"></svg>
+            </div>
+            <div id="flowRail">
+              <div id="progressFlow"></div>
+            </div>
+            <div id="flowInfo">
+              <div id="flowTools">
+                <button id="playFlow">Play</button>
+                <button id="restartFlow">Restart</button>
+              </div>
+              <div>
+                <strong id="flowTitle"></strong>
+                <p id="flowDesc"></p>
+              </div>
+            </div>
+          </div>
+          <figcaption><b>Figure 3.</b> A Retrieval Layer after the 35th self-attention layer of Qwen3-4B reads the top-<i>k</i> matching entries from the key-value bank.</figcaption>
+        </figure>
+        <p>
+          <b>Encode the corpus once.</b> A bidirectional encoder turns each document into key
+          and value vectors. All queries can share the resulting memory bank.
+        </p>
+        <p>
+          <b>Retrieve at each token.</b> We insert a Retrieval Layer after Qwen3-4B’s 35th
+          self-attention layer. The model selects the top-<i>k</i> keys and adds a weighted
+          combination of their values to its residual stream. As the answer unfolds, each new
+          token can draw on different evidence.
+        </p>
+        <p>
+          <b>Train retrieval and generation together.</b> Gradients flow through the selected
+          values to the document encoder. After supervised fine-tuning, we use a reward based on
+          answer correctness to improve both retrieval and generation.
+        </p>
+      </section>
+
+      <section id="training">
+        <h2>Training</h2>
+        <div aria-label="training figures" class="switches" role="group">
+          <button aria-controls="training0" aria-pressed="true">Training recipe</button>
+          <button aria-controls="training1" aria-pressed="false">Learning curves</button>
+        </div>
+        <div id="training0">
+          <figure>
+            <button aria-label="Enlarge Supervised fine-tuning and reinforcement learning" class="zoom"><img alt="Supervised fine-tuning and reinforcement learning" src="static/images/fig-04-training.png"/></button>
+            <figcaption><b>Figure 4.</b> During supervised fine-tuning, the model learns both to generate answers and to find supporting documents. During reinforcement learning, a judge rewards correct answers using the full corpus.</figcaption>
+          </figure>
+        </div>
+        <div hidden="" id="training1">
+          <figure>
+            <button aria-label="Enlarge Correctness reward and attention to supporting documents" class="zoom"><img alt="Correctness reward and attention to supporting documents" src="static/images/fig-05-learning-curves.png"/></button>
+            <figcaption><b>Figure 5.</b> ReLay-LM starts below RAG@20 on training reward and overtakes it during reinforcement learning. Training the encoder also increases the attention paid to supporting documents.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="results">
+        <h2>Results</h2>
+        <div aria-label="results figures" class="switches" role="group">
+          <button aria-controls="results0" aria-pressed="true">Benchmarks</button>
+          <button aria-controls="results1" aria-pressed="false">Inference cost</button>
+        </div>
+        <div id="results0">
+          <figure>
+            <button aria-label="Enlarge Multi-hop QA, BEAM-IE and RULER NIAH results" class="zoom"><img alt="Multi-hop QA, BEAM-IE and RULER NIAH results" src="static/images/fig-01-benchmarks.png"/></button>
+            <figcaption><b>Figure 1.</b> The blue star marks ReLay-LM. The upper panels compare accuracy and latency. The lower panel shows retrieval accuracy as context length grows to 32M tokens.</figcaption>
+          </figure>
+        </div>
+        <div hidden="" id="results1">
+          <figure>
+            <button aria-label="Enlarge Latency, throughput and GPU memory by evidence size" class="zoom"><img alt="Latency, throughput and GPU memory by evidence size" src="static/images/fig-06-inference-cost.png"/></button>
+            <figcaption><b>Figure 6.</b> With a precomputed bank, time to first token stays nearly flat. Approximate search with CAGRA sustains decoding throughput through 32M tokens. Dashed curves include setup time.</figcaption>
+          </figure>
+        </div>
+        <details>
+          <summary>Ablations</summary>
+          <p>These shorter training runs isolate individual design choices. Compare scores within each plot.</p>
+          <div aria-label="ablations figures" class="switches" role="group">
+            <button aria-controls="ablations0" aria-pressed="true">Layer position</button>
+            <button aria-controls="ablations1" aria-pressed="false">Frozen weights</button>
+            <button aria-controls="ablations2" aria-pressed="false">Access loss</button>
+          </div>
+          <div id="ablations0">
+            <figure>
+              <button aria-label="Enlarge Retrieval Layer position ablation" class="zoom"><img alt="Retrieval Layer position ablation" src="static/images/fig-08-layer-position.png"/></button>
+              <figcaption><b>Figure 8.</b> Layer 34 (zero-indexed) had the highest accuracy among the eleven positions tested. This is the 35th self-attention layer shown above.</figcaption>
+            </figure>
+          </div>
+          <div hidden="" id="ablations1">
+            <figure>
+              <button aria-label="Enlarge Freezing the encoder or language model" class="zoom"><img alt="Freezing the encoder or language model" src="static/images/fig-09-frozen-weights.png"/></button>
+              <figcaption><b>Figure 9.</b> Freezing either backbone reduced answer accuracy and attention to supporting documents, even with the Retrieval Layer still trainable.</figcaption>
+            </figure>
+          </div>
+          <div hidden="" id="ablations2">
+            <figure>
+              <button aria-label="Enlarge Document-access loss weight" class="zoom"><img alt="Document-access loss weight" src="static/images/fig-10-access-loss.png"/></button>
+              <figcaption><b>Figure 10.</b> A weight of 0.1 gave the best answer accuracy. Increasing it to 1.0 concentrated more attention on supporting documents but reduced accuracy.</figcaption>
+            </figure>
+          </div>
+        </details>
+      </section>
+
+      <section id="harness">
+        <h2>ReLay Harness</h2>
+        <p>
+          How can a model remember a conversation that outgrows its context window? When the
+          window fills up, ReLay-LM finishes the current turn, encodes the completed window and
+          appends its keys and values to the bank. The conversation continues in a fresh window.
+        </p>
+        <figure id="memoryFigure">
+          <button aria-label="Enlarge the complete ReLay Harness figure" class="zoom"><img alt="ReLay Harness and Claude Code compaction on BEAM 1M" src="static/images/fig-07-relay-harness.png"/><svg aria-hidden="true" id="memoryMask" viewBox="0 0 1624 628"></svg></button>
+          <div class="memoryControl">
+            <button id="memPlay">Play</button>
+            <input aria-label="Conversation progress" id="memSeek" max="14000" min="0" step="10" type="range" value="0"/>
+            <button id="memRestart">Restart</button>
+          </div>
+          <div id="memNote"></div>
+          <figcaption><b>Figure 7.</b> Each block represents a context window. At each decoding step, ReLay-LM can retrieve details from past windows using the current question and its answer so far.</figcaption>
+        </figure>
+        <p>
+          On BEAM 1M, ReLay Harness spent <strong>5.6 minutes</strong> updating memory per
+          conversation, compared with <strong>13.1 minutes</strong> for the same model using
+          Claude Code’s compaction prompt and harness. Average per-turn negative log-likelihood
+          fell from 0.711 to 0.664.
+        </p>
+      </section>
+
+      <section id="cite">
+        <h2>BibTeX</h2>
+        <pre id="bib">@misc{agrawalretrievallayers,
+  title = {Retrieval Layers: Fast End-to-End Retrieval with Sparse Attention},
+  author = {Rohun Agrawal and
+            Hongfei Zhang and
+            Venkata Anoop Suhas Kumar Morisetty and
+            Kuan Heng Lin and
+            Mihir Agarwal and
+            Aleksander Holynski and
+            Davis Wertheimer and
+            Naigang Wang and
+            Pavel Izmailov and
+            Micah Goldblum},
+  note = {Preprint}
+}</pre>
+        <button id="copy">Copy BibTeX</button>
+      </section>
+
+      <footer>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </main>
+
+    <dialog aria-label="Enlarged paper figure" id="viewer">
+      <button>Close ×</button>
+      <img alt=""/>
+    </dialog>
+  </body>
+</html>
