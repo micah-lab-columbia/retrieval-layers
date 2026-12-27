@@ -61,10 +61,12 @@
       </figure>
 
       <p class="lead">
-        <b>TL;DR</b> A single Retrieval Layer lets Qwen3-4B read from an external
-        memory of up to <strong>32M tokens</strong>. On multi-hop QA, ReLay-LM answers more
-        accurately than post-trained RAG@20 and cuts time to first token from <strong>57.61 to
-        17.51 ms</strong>.
+        <b>TL;DR</b> We insert a Retrieval Layer into an off-the-shelf Qwen3-4B model and fine-tune it
+        with custom SFT and RL datasets to produce ReLay-LM. On challenging multi-hop QA benchmarks,
+        ReLay-LM achieves higher accuracy than vanilla and post-trained RAG while reducing per-query
+        time to first token by more than a factor of 3. We also show strong performance on long
+        conversation recall and demonstrate that Retrieval Layers can extend needle-in-a-haystack
+        retrieval to 32M tokens.
       </p>
 
       <section>
