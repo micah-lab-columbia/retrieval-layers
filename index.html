@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="static/css/site.css">
     <script defer src="static/js/site.js"></script>
     <script defer src="static/js/gradients.js"></script>
-    <script defer src="static/js/architecture.js"></script>
     <script defer src="static/js/harness.js"></script>
   </head>
   <body>
@@ -33,7 +32,7 @@
         <small>* Equal contribution    † Corresponding authors</small>
         <nav>
           <a download="Retrieval-Layers.pdf" href="paper.pdf"><svg viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6 M9 16h6"></path></svg>Paper</a>
-          <a href="#architecture"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M10 7l7 5-7 5Z"></path></svg>Animation</a>
+          <a href="#gradients"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><path d="M10 7l7 5-7 5Z"></path></svg>Animation</a>
           <a href="#training"><svg viewBox="0 0 24 24"><path d="m2 9 10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7"></path></svg>Training E2E</a>
           <a href="#results"><svg viewBox="0 0 24 24"><path d="M3 3v18h18 M8 17v-6 M13 17V5 M18 17V9"></path></svg>Results</a>
           <a href="#harness">
@@ -59,15 +58,6 @@
         </div>
         <figcaption><b>Figure 2.</b> In RAG, the answer loss trains the LLM, but gradients stop at the discrete passage tokens. In ReLay-LM, gradients flow through the selected values back to the document encoder.</figcaption>
       </figure>
-
-      <p class="lead">
-        <b>TL;DR</b> We insert a Retrieval Layer into an off-the-shelf Qwen3-4B model and fine-tune it
-        with custom SFT and RL datasets to produce ReLay-LM. On challenging multi-hop QA benchmarks,
-        ReLay-LM achieves higher accuracy than vanilla and post-trained RAG while reducing per-query
-        time to first token by more than a factor of 3. We also show strong performance on long
-        conversation recall and demonstrate that Retrieval Layers can extend needle-in-a-haystack
-        retrieval to 32M tokens.
-      </p>
 
       <section>
         <h2>Abstract</h2>
@@ -96,26 +86,7 @@
       <section id="architecture">
         <h2>How Retrieval Layers Work</h2>
         <figure>
-          <div id="flowPanel">
-            <div aria-label="Architecture steps" id="flowSteps" role="group"></div>
-            <div id="flowStage">
-              <div class="figure-media"><img alt="Retrieval Layer architecture" src="static/images/fig-03-architecture.png"/></div>
-              <svg aria-hidden="true" id="flow" viewBox="0 0 1624 656"></svg>
-            </div>
-            <div id="flowRail">
-              <div id="progressFlow"></div>
-            </div>
-            <div id="flowInfo">
-              <div id="flowTools">
-                <button id="playFlow">Play</button>
-                <button id="restartFlow">Restart</button>
-              </div>
-              <div>
-                <strong id="flowTitle"></strong>
-                <p id="flowDesc"></p>
-              </div>
-            </div>
-          </div>
+          <div class="figure-media"><img alt="Retrieval Layer architecture" src="static/images/fig-03-architecture.png"/></div>
           <figcaption><b>Figure 3.</b> A Retrieval Layer after the 35th self-attention layer of Qwen3-4B reads the top-<i>k</i> matching entries from the key-value bank.</figcaption>
         </figure>
         <p>

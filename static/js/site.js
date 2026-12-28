@@ -1,4 +1,4 @@
-const animationSpeed = 1.15;
+const animationSpeed = 1.3;
 const el = id => document.getElementById(id);
 
 // Keep even the longest section jumps short, and yield to manual scrolling.
